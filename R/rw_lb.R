@@ -1,4 +1,13 @@
-# Random-weighting Ljung-Box analysis: function guide and calculation order
+# PRIMARY CALCULATION FUNCTIONS
+# Run from the repository root; see README.md for packages and execution.
+# Existing calculation names, formulas, sample and RNG order are preserved.
+#
+#=================================================================================================|
+#
+# Random weighting Ljung-Box test for VAR model with time-varying variance of unknown form
+#
+#=================================================================================================|
+# Function guide and calculation order
 # 1. read_empirical_data(): read the two exact snapshots, convert/sort dates,
 #    difference numeric columns and remove NA rows, as in the supplied script.
 #    Verify aligned dates and the fixed sample: 160 levels -> 159 differences.
@@ -19,6 +28,9 @@
 # MTS::VAR supports include.mean=FALSE; vars::VAR rejects that argument.
 # Explicit MTS::VAR below preserves the effective original no-intercept fit.
 
+#------------------------------------------------------------#
+# 1. Load and prepare the empirical data
+#------------------------------------------------------------#
 read_empirical_data <- function(data_dir = "data") {
   read_one <- function(filename, series) {
     dat <- read.table(file.path(data_dir, filename), header = TRUE,
@@ -48,6 +60,10 @@ read_empirical_data <- function(data_dir = "data") {
   as.matrix(a)
 }
 
+#------------------------------------------------------------#
+# 2. Define the positive random-weight distribution
+#------------------------------------------------------------#
+# Exponential is the Std.Exp (Exp(1)) option in README.md.
 draw_weight <- function(distribution) {
   if (distribution == "Bernoulli") {
     # Positive two-point distribution: E[w]=1 and Var(w)=1.
@@ -58,6 +74,9 @@ draw_weight <- function(distribution) {
   }
 }
 
+#------------------------------------------------------------#
+# 3. Set parameters and calculate the LB and RW-LB results
+#------------------------------------------------------------#
 rw_lb <- function(var_real, m = 5L, distribution = "Bernoulli", audit = FALSE) {
   if (!requireNamespace("MTS", quietly = TRUE))
     stop("Install MTS first: Rscript --vanilla install_packages.R")
@@ -79,7 +98,9 @@ rw_lb <- function(var_real, m = 5L, distribution = "Bernoulli", audit = FALSE) {
 
   Q_LB_BWB_real_199  <- matrix(0, nrow = rep_BWB_199, ncol = 1)
 
-  # Step 2: original OLS fit and residual autocovariances.
+  #------------------------------------------------------------#
+  # 4. Calculate OLS residuals and residual autocovariances
+  #------------------------------------------------------------#
   VAR_fit_real     <- MTS::VAR(var_real,p,include.mean=FALSE,output=FALSE)
 
   resi_ols_real    <- stats::residuals(VAR_fit_real)
@@ -114,7 +135,10 @@ rw_lb <- function(var_real, m = 5L, distribution = "Bernoulli", audit = FALSE) {
   Q_LB_real <- T_ * (T_) * Q_LB_real
   var_real_LB <- 1-pchisq(Q_LB_real, df)
 
-  # Steps 3-4: random weighting, preserving scalar draw order.
+  #------------------------------------------------------------#
+  # 5. Calculate the random weighting statistics (B = 199)
+  #------------------------------------------------------------#
+  # Preserve scalar draw order, including the unused extra-block draw.
   for (k in 1:rep_BWB_199){
 
     block_w        <- matrix(0, nrow = nrow(resi_ols_real), ncol = 1)
@@ -196,7 +220,9 @@ rw_lb <- function(var_real, m = 5L, distribution = "Bernoulli", audit = FALSE) {
   BWB_LB_P_value <- sum(Q_LB_BWB_real_199)/rep_BWB_199
 
 
-  # Step 5: capture original calculation objects for preservation tests.
+  #------------------------------------------------------------#
+  # 6. Return labelled p-values and optional verification records
+  #------------------------------------------------------------#
   objects <- if (audit) as.list(environment()) else NULL
   result <- data.frame(
     m = lag_max, distribution = distribution,
