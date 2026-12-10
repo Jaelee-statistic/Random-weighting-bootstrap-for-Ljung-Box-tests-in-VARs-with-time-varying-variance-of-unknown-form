@@ -1,5 +1,53 @@
 # Verification record
 
+## Repository alignment — 10 December 2026
+
+The pre-edit main baseline is commit `db17447bab7b7f42fc87047929b7c428455f1e85`. All 11 baseline files were retrieved and checked against their Git blob IDs. The RW-Wald reference was read at commit `ba9291929f5bb3e6f7d276f62e3ddda67a787505` (21 files, including its archive). RW-Wald was not modified.
+
+The README title and common section names/order follow RW-Wald: Related paper, Run, Preserved behavior, Main results and supplementary reference results, Data and Verification. LB-specific model/namespace information and its citation remain. The file tree and the Std.Exp/Exponential label mapping are explicit. Existing file paths remain, and `original_analysis.R` adds an equivalent entry point without duplicating formulas. English calculation comments use the same section dividers as RW-Wald. `.gitattributes` disables text conversion for the raw data and checksum manifest.
+
+### Data-byte check
+
+The two input files and `data/SHA256SUMS` are byte-identical to baseline Git blobs. Before and after SHA-256 values:
+
+| File | Before = after SHA-256 |
+| --- | --- |
+| `data/bopbm_rawdata.txt` | `3295f28acb6612bd8e5e30f2550ea7c6e3b40d0f1ad55066a3260de6d9b98d6b` |
+| `data/bopbsv_rawdata.txt` | `6c652f68c2d5935233d2fa4e3ccf3615544817b63a79a2707f4cd891135d9d9c` |
+
+No Wald data, revised series or resampled observations were substituted.
+
+### Executable-program check
+
+`tests/verify_preservation.R` passed exact `identical()` comparisons of `parse(..., keep.source=FALSE)` and all terminal non-comment tokens for every existing R program: `R/rw_lb.R`, `run.R`, `install_packages.R`, `reference/original_calculations.R` and `tests/compare_with_reference.R`. Only comments changed in the calculation file; the other four existing R files remain unchanged.
+
+The added entry point only sources `run.R`; the new verification test is separate from analysis. The baseline comparison requires original Git bytes without checkout line-ending conversion; create a baseline clone with `git -c core.autocrlf=false clone` and check out the baseline commit with the same setting.
+
+### Numerical and RNG check
+
+Executed with R 4.6.0 (Windows UCRT), MTS 1.2.1 and RNG kinds `Mersenne-Twister`, `Inversion`, `Rejection`. Each case was started independently from the same test-only seed 20261209.
+
+For each of the four cases, all 49 objects captured by the existing audit mode matched with `identical()`: inputs/settings, fit, residuals, covariance matrices, intermediate calculations, exceedance vector and p-values. All 199 iteration traces (weights, coefficients, residuals, autocovariances, statistic and iteration-end RNG state) and the complete-run final RNG state also matched exactly, without tolerance or rounding.
+
+| m | Distribution | LB p-value, before = after | RW-LB p-value, before = after |
+| --- | --- | ---: | ---: |
+| 3 | Bernoulli | 0.00157504343051 | 0.402010050251 |
+| 5 | Bernoulli | 1.30846541158e-07 | 0.236180904523 |
+| 3 | Exponential (Std.Exp) | 0.00157504343051 | 0.336683417085 |
+| 5 | Exponential (Std.Exp) | 1.30846541158e-07 | 0.216080402010 |
+
+The existing `tests/compare_with_reference.R` was also executed successfully: four empirical cases and one synthetic case, each comparing 44 original calculation objects and 199 traces/RNG states against the retained formula extract. Default execution through baseline `run.R`, revised `run.R` and new `original_analysis.R` produced identical result tables, console text and final RNG states under the same initial seed.
+
+The analysis retains `B=199`, m=3/5, the two distributions, 160 levels / 159 differences / 158 residuals, no-intercept MTS OLS, all covariance and LB formulas, strict `>`, and the unused extra-block draw. No calculation correction was made. The date append convention and `T_^2` scaling are documented existing conventions and were not changed. These checks establish preservation relative to current main, not independent mathematical validation or reproduction of a published table. Startup locale warnings and a warning that the MTS binary was built under R 4.6.2 did not prevent execution.
+
+### Publication and metadata check
+
+The publisher's indexed DOI page and the publisher-deposited Crossref record were checked on 10 December 2026. The exact article title, author order, journal, online date, pages and DOI remain as cited in README. Crossref currently supplies no volume or issue. The formal wild-bootstrap article title is distinguished from the RW-LB implementation name.
+
+The GitHub description follows the RW-Wald sentence pattern, with Ljung-Box goodness of fit as the subject. Topics use the common `random-weighting-bootstrap`, `time-varying-variance`, `var-models` and LB-specific `ljung-box-test`, `goodness-of-fit`.
+
+## Historical verification — 9 December 2026
+
 Verified on 9 December 2026 using R 4.6.0 (Windows UCRT), MTS 1.2.1, and RNG kinds `Mersenne-Twister`, `Inversion`, `Rejection`. CRAN Windows binaries reported that some packages were built under R 4.6.2; the checks below nevertheless completed successfully. No seed is set in `run.R` or `R/rw_lb.R`.
 
 ## Calculation preservation
